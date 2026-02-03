@@ -13,25 +13,40 @@ import profileViewer from "../../view/profileViewer";
  * @returns void
  */
 export default async function followProfile(
-  req: Request,
-  res: Response,
-  next: NextFunction
+    req: Request,
+    res: Response,
+    next: NextFunction,
 ) {
-  const username = req.params.username;
-  const currentUsername = req.auth?.user?.username;
-  try {
-    // Get current user
-    const currentUser = await userGetPrisma(currentUsername);
-    if (!currentUser) return res.sendStatus(401);
+    const username = req.params.username;
+    const currentUsername = req.auth?.user?.username;
 
-    // Get the user profile to follow
-    const profile = await userFollowProfilePrisma(currentUser, username);
+    if (!currentUsername) {
+        return res.sendStatus(401);
+    }
 
-    // Create the profile view.
-    const profileView = profileViewer(profile, currentUser);
+    if (!username) {
+        return res
+            .status(400)
+            .json({ error: "Username parameter is required" });
+    }
 
-    return res.json({ profile: profileView });
-  } catch (error) {
-    return next(error);
-  }
+    if (username === currentUsername) {
+        return res.status(400).json({ error: "You cannot follow yourself" });
+    }
+
+    try {
+        // Get current user
+        const currentUser = await userGetPrisma(currentUsername);
+        if (!currentUser) return res.sendStatus(401);
+
+        // Get the user profile to follow
+        const profile = await userFollowProfilePrisma(currentUser, username);
+
+        // Create the profile view.
+        const profileView = profileViewer(profile, currentUser);
+
+        return res.json({ profile: profileView });
+    } catch (error) {
+        return next(error);
+    }
 }
